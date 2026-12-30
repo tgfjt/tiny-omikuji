@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>おみくじを書く小さな言語モデル</title>
+<meta name="description" content="重みも言葉も含めて7,966バイトの言語モデルが、おみくじの文を1語ずつ書く。引くたびに、願望、待人、失物など13項目の文を新しく書く。項目を押すと、その項目だけを書き直す。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#c8321f;color:#fff;font:16px/1.8 "Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN",serif;overflow-x:clip}
+main{max-width:640px;margin:auto;padding:24px 14px 32px}
+h1{font-size:22px;line-height:1.4;margin:0 6px 16px}
+#slip{background:#fff;color:#b3261a;padding:18px 10px 14px;border-radius:2px}
+#luck{text-align:center;font-size:52px;line-height:1.2;font-weight:700;letter-spacing:.12em;text-indent:.12em;border-bottom:2px solid;padding-bottom:10px;margin:0 6px 12px}
+#rows{display:flex;flex-direction:row-reverse;height:320px}
+#rows button{flex:1 1 0;border:0;border-left:1px solid #e9c3bd;background:none;color:#2a1410;font-family:inherit;font-weight:500;font-size:clamp(16px,4.7vw,21px);line-height:1;padding:4px 0;cursor:pointer;display:flex;justify-content:center;align-items:flex-start;min-height:0}
+#rows button:last-child{border-left:0}
+#rows span{writing-mode:vertical-rl;white-space:pre;text-align:left;letter-spacing:.04em}
+#rows b{color:#b3261a;font-weight:700;margin-bottom:.7em}
+#rows button:hover,#rows button[aria-pressed=true]{background:#fae3de}
+#bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:18px 6px 0}
+#bar p{margin:0;flex:1 1 200px;font-size:15px;line-height:1.6}
+.k{min-height:52px;padding:0 28px;font:inherit;font-size:18px;font-weight:700;border:0;border-radius:4px;background:#2a1410;color:#fff;cursor:pointer}
+:focus-visible{outline:3px solid #2a1410;outline-offset:-3px}.k:focus-visible{outline-color:#ffd76a;outline-offset:2px}
+section{background:#fff;color:#2a1410}section>div{max-width:640px;margin:auto;padding:32px 20px 48px}
+#how{background:#fff;color:#2a1410;border-radius:2px;margin-top:22px;padding:18px 16px 16px;scroll-margin:12px}
+#how h2{font-size:20px;margin:0 0 4px}#how p{font-size:15px;line-height:1.65;margin:0 0 12px}
+#sen{display:flex;flex-wrap:wrap;gap:6px;min-height:44px;margin-bottom:14px}
+#sen button{min-height:44px;min-width:40px;padding:0 9px;font:inherit;font-size:19px;border:0;border-bottom:3px solid #e9c3bd;background:none;color:inherit;cursor:pointer}
+#sen button[aria-pressed=true]{border-color:#b3261a;background:#fae3de}#sen .e{font-size:14px}
+#cand{min-height:252px}
+.c{display:grid;grid-template-columns:7.2em 1fr 3.2em;gap:10px;align-items:center;width:100%;min-height:44px;margin-bottom:6px;padding:0 6px;font:inherit;font-size:17px;text-align:left;border:0;border-radius:3px;background:none;color:inherit;cursor:pointer}
+.c:hover{background:#fbeeeb}.c.on{color:#b3261a;font-weight:700}
+.c i{height:14px;background:#d9b9b2;min-width:2px}.c.on i{background:#b3261a}.c em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+h2{font-size:22px;margin:0 0 8px}p{margin:0 0 16px}
+section a{color:#b3261a;text-underline-offset:3px}
+</style></head><body>
+<main><h1>おみくじを書く小さな言語モデル</h1>
+<div id="slip"><div id="luck" role="status"></div><div id="rows"></div></div>
+<div id="bar"><button class="k" id="go">おみくじを引く</button><p>項目を押すと、その文がどう書かれたかを下に表示します。</p></div>
+<div id="how"><h2 id="ht"></h2><p>モデルが計算した、次の言葉の確率です。別の候補を押すと、モデルがその言葉から続きを書き直します。</p>
+<div id="sen"></div><div id="cand"></div></div></main>
+<section><div><h2>どこが言語モデルなのか</h2>
+<p>このモデルは、項目、運勢、ここまでに書いた言葉から、次の言葉の確率を計算します。その確率に従って言葉を1つ選び、文が終わるまで繰り返します。文の一覧は持っていません。</p>
+<p>重み、言葉、コードの全部で7,966バイトです。<a href="about.html">仕組み、作り方、弱い点</a>に詳しく書きました。</p></div></section>
+<script>W="/^hI^^VT6U@k]S^[CA/TCh;ACR8BCjJ[D^*0K9:CCAq]M.A8f`$OWKJTSBe36jTKA/:o7_Lb0h:_&2QT8^hqKNRPe7IjUhQ%)DSBT;H7_j9ATK:/LhVHD]MI5JBi3SBTSSSA2[IJq9CfBDLZ^L[eDKC^DKfIJG`J1SVI$<UeUWU2]7K?JhT^[K0S]KMMB35k0K?7;pKe`J5B^BBfUDJ91VVHhC[AJ_@gL&.^L`:SLWTT&/`C[R:E8RCLE:SKA7Agf<LJ^2S9U.__HfBK`HS7WRhAADX:U7URL2J_.M[8^AqR9Bb`:6g7]A`:8IKU^L_I?SV`CA4KL@]SlUERLA9KVB.@R__DCK(SVTUJQHLhL9R8hV9AUAS:;M@J_9DEaS-KBCJSTB1TWL2R2^T@7L[KB.aLnRSU`7^9_PM9T)T2_`L;CD^M3L^RIeBSK@R1iT:BMBBRaCG0BI<DT;J2Ip1Bde<0Kb?B9BCHS:8gHShBBMSS@1VSSLM]_8FAI/SL7g^'MA6C_TKU:<LLUAfg1C?%JK]]S@Ni0;C;Is1C]?U]I0]T]9L[J[sM8)f9K'TBZ:fIAS:LC;7N%U;_KJA;_]M.[7]ULMRJTVJ1DL^CR'S`7LJ[.CTh_:qB^'VC?M5S[<VDCAB@^_LMMBTK]S@MIMV@bL6RAKCU]1L;DRS7ThKVM97BTUKTTQKIiL.]RABUKGW_?SVJMK8DEL.=IKLJ`SJ/9KSRMBNJN_.JQ1^K@N/ST0eU_^[GDDAK9M`YSBABVaL8MIUINO?V_K/B`KHACKDJg9KC6DKU<_Y^`Ug<C;U.B?V79ABi_BUM_;TI8S[MTZTGADHjTKC_^JKBBRn;C6M:@BSfK:WLRJ?2T;KKKfR8^_QAJ[M0g0ENQI^]B8AMR2CVLD09N98AJgCLTIEKIO$JJ9E_LICJ0TTBN8VS^C?^?K9;JKKR@RTlV8[D1VL/]QIJTK[DSN9V%g9I87I_MIVKA@@E^iC:U8^69aS1_AGCU2q/BD:`]JW/<DJ@CKJe9/SD_JCDMI=DJNGJKKU?`SU<.^7ADf@J9L&:q7BM2JAL^MMM0R^BT2TI@_N9^/MgJ7CfI;@MKCU0_?TBL;9TL<SCUf]@dEL9I<M9E2TA7a:<]S`OAgK(:Sn/LFJS@W-WU>S;@F^9AB]U;`7V8[.La^WIX`SJK0C(KAaJRLJT:TUh0g?2L<g./C^:RXB_]B]_CT6:qA/AUV91YI7f:^KKVJ@IU8USUL7STKh7BCM;RLfIA^KKMU;g(DRDMSJ6hU@LWQD@VLICRaJB2@ST8JK.M_KV3SSa?TJZIMgA<g?T^KJLL8]f7D_A<8T[B9CaS@LL_SAJUC8LLQCI^_'`81g%[KH0S<Q_IgVSVD@C[8.VMHB;L8;UJ]iU/KUD^]J7TH2ICKTLLES<R;].USJfW2@TK]_BgHNBAC9[J]h7M`R7:STLU@_T^CRRQUA/B?LAT@LbSJKB[:;TTE:C[;LI@ChB@DTC`K7MR@9^C%ACT_SB_A]=ICS_@BJSg:RBAKK3KTRCCkV(SH9KgR7IJBAMVLDC@VAhJDU?^2_8-^:LSB9DW^;?^9SA&NA;SK[U(VL@JB@NEJZU@LJC7']]h^^LfCS:[:C0BGCAU@Ka^KUJ`T]+IRYNTULU]S^?`8CIVRS:QKMfA:KDC/_K];_CK7/^^_SIU;L8SM/DHoK1]/gF8ThBD08UUTLL^IMAfA[LCCg8IS^:N1_LSH[a[(T:JLUIUKU9Jj;:e.UASB7W<BIIUJLDJW.h>RTIVNRL]A&:CBLBU9UUC1T)KJ7_1_RIMKB@9TTUU[CX8g.J8po8SDNJITSR9^DABF?6J]BN7KJMB1R]iMBnVK>9nVM.]]UK-BdER?T97:VSCU]SMD<;S9R^9DWJVB8U6S@TJLSJN:[VTQ^UCB?CU7<L`Kg;VJRC::`J_K&L?^SgC7]:KgL<_@:AJMVDUMAZfV`8S9_ZML9:LCD0`L[:88]`I9BZUN]1]MPCATLC]_R(^;TLUSK8?Di_SU]8^S?)J:SS:oMBeKAL@DKVCBND71LLN9TB1hBQ`LCJJL9^IT]cMB^UKAAB^6;aB9E;61SBOBLASBJXEAHKTCCCRN]YCSR6[MCVTV_A[A6BVU_UKIV]SLL9@S38R?Ui@M^R^AhAV:9BR@8W_>_NL2Q::BADRL@0f[`B8CMML1A_iIASKi?Bie8;V@_UB@`IH0K:?LAMUhUAfV1;L9]T^R]HOMK:]K:9JQoU89B^JK^]_ESD'S1KMK]T8BKLW.Jf<K.7poT0BI:V@BdUBD:MJBKBTh0CJSJ9LjK@C8_8UBAMI7Eg]K6<KC@THo^AMTRISM@:SJf::`STT@f5SaK:AB`V^PBKMT^:S9_A0@CTgT^DUVcTBT^LW/KR<L[NR]ABRTD_7:gLHB]hNS@;gS87_COIH2A:_9L^JTU:ARD8LMH;SX8IJ8298KSTAUT?`T]AHJBJq&2B8L]TKUT?^M0_BSfAAT_C0KR]i8IMSU.MK:][VSV_fM8CdC7T[0RLJUJDSDLAK@K^UAg@KSLF?KBV:C[M9iT:^RTBMM`:%/LJ9VLJf88MSLN@AA_V@BjAM%KAQV:DTVKBJ:R@V`@BhJ^S8`@D]@AKB7C^IUiBRI_AUDRKLL;2Uf]M?Ce;7J9I:VK2SE_VUSgS@:KUE7C8KUC2hK_/ZD]NA1BAWCKKfCJO@W8AL9^R9VpJ8f:[LDV8R@UK:[>VT>^LUM0LTKT^A^U>h^A@AS;MITLMSL2BSW9A^S87KgVLA^LASKh:^CA;LLL_ELK@98MS:BVn0SUJH9gQCr9p@2>8[RDUBk]<`KDHLLB@TB0eBI:CO^CJVLH7<pSBA3f?S^hA>TQRLRARN^JUB9ACCUS;I0f^TA9;KIW8A^JAUMKBVICTHAUK6IU[DLSBTL7I`d=MRA^T6I`nFV^A_B68Dm=<oJMK]HAmDL8<t+QHt^EQTADi7H;[EKK^KSBACSBDV^LLBL0T^=V:JBUBZ:C]BIT/JVLMBRIKK1MT8CNKDT9SUJ9T9DTKTC?VSJWLE'U;]K^:LPK^IfU8KMCAM<:9;LS?OCJK79K]3LM]B9U9BBn;TK7p@TCL'CS;AM9TI[VA_V[]R9C_NBLLU6_BRNR?SRM8UKLLRL0@J0JKIB_J^_?SUSgKTIKBA:LK9ULhNKDKMV:9J.BD_]M_RLJB16JT:V@LAAJTTIKVSDA9TBMSS1A8RTNL8TJTEKKCJCCUJL.DBKEDK<^`K.L0CTJV8fUJ[;KASM@99`JJO]ILRT__KS7JACBC@`hBVB/gI]NX:EITJB%Z8SVR<AUPJU:E/SUBQU]_GL'@;LhU;S9K&;=]9SDS7BgTCCfALJhH]S?BT:KA9TC_ECL8oW@U9ALUM]XpC;:9&T7KeC9@JAN`8(aSBWL8^H/VDBAoURIIRQMJIh6CNpC7C;IC^CJM89SWCU_C&U_ZD_/TnBJIMT?M@[B(VKTUIKGaBhCTB?RLjB6K]KTLR@9UKOIA?PA8KM4BL`1:ESDaB7^='hVC19AVX@S]Q2L_QMR91Z:_BTUp?S9rV&WMC7BGR0FDgK9^J0'JUZT]B2:=]/7;J`T8=CKF]7URS_U_`SMTHHKS9;T_CB:_87HVD@9ZL;@K:S9JVAT7h88NUUBD_8BRLYCRe?9TEg8nB]CL0@`RkB@gRK8^U0TL9V9Ih:EJ:KeZDgKJ8:AL9CKC9S/DJJJ/BKehIheVZCJK91S^I8L_]`DMeLCBDHU9fSJLR.^BLVJN<W_VJ:iKKJ99VQWBCSESpDJR[JITYK]]gT:(]0ZbKUG^@U0^]LUJCLC?<pKDfZTLB9VqSK?7aK_M2_6JJ<D9K[TC@BeUCTJ7EAJUKLKDMLI]RKgU^.C8A_AD7J_0CKKBL/g^TUS]]^D8TJMAI^I;JKCNCKBD]MNKTISCTVTo;AT8.:VB@LSBA[]MKMT;RS]CMT@WMDR8CfK]KR:B[Br@JLKOS7fgTBIQAgeS`JLB?CUSB_JT0L6]AGKB`J/_iT7IM1_LLKRe97U.[XS:JILT^@JfLK1hASM[PU@@]_1BCLSj@;_9A`VKATK0BRMMD[H9CJB:DUSCPKRDeR8@UUKU8[I0DL1hRDIDIY/Sb]^2^PJH;-ITUjUBICSfMSA0LAKALLhK@_IER8DU_]@KfdIL@TV];@BSCTOCKIUL]Pg0@J@I>8.898AKR6G6887CLUKL'9BTBKgKA1SB87[AAQ8LPLKJJLLhV^UN.AC]1WIh:99IK^AMeKQ0`L^D]TJBJI:;THK`AKQKi:>BHKTKTQQDUhMCC?UAX'DKrJ`VBCUC^@HTRL;h/]BLN?/]SLK@gW6a^1LDLW]Z:9U@]`AKBJ@8ABA]J_IBKB;AbULU<eVKA?S23EC^b7ICKBK0CC:0jWVUKShDRbJSRLC^KVLAI/C.DU:WGHWT`L]VH8VPAJKJK9i)/^AL.NVZK@RJ1QL`ICM]9:h/BI:T@99K.]^;`D^KJTUAT8ZAL7;ALUgBU]BRG;K:Tf:eBJTM'M6A:[UaUAB^J_IL/_U8X@9dZK)AMAR:LC^AVTfLBLDHGSQJ<SMLCT9KR_/@T<X/K;CU^L@KBA`TCMUCT`@KT@:@TUSKUrWUCm`JiASM]RV[9KKN_MATB[iMNIVKS9CSJKJSJ8MC^TBKBJ9KIK8[U1J/BKB?;AABC7MKJ9@0T7A@I/A89@@KJI:9@97BIC?A9J%A8@@8HA@.9@6&J@@7?B7I78/AAA8";O="0, ,に,を,あり,ず,ば,の,な,て,人,よし,は,待て,叶う,来る,せよ,利,早く,ど,よき,悪し,で,と,よく,時,損,出る,治る,来,なし,今,も,されど,春,なり,友,休め,思う,が,出,勝つ,医師,まとまる,家族,なる,家,行け,控えよ,障り,買え,売れ,安し,後,所,便り,する,喜び,旅,多し,心,話,難し,用心,朝,努力,新しき,上がる,遠方,聞け,見よ,すれ,急が,あれ,叶わ,見,相手,選べ,古き,方,争う,秋,買う,大切,急ぐ,日,争い,進む,決めよ,体,南,注意,遅けれ,感謝,実る,破れる,助け,近く,道,失う,客,移れ,連れ,行く,相談,慎め,旅先,心配,栄える,負ける,急げ,油断,物,ぬ,願い,病,へ,喜ぶ,進め,た,こと,改めよ,良縁,探せ,諦めよ,福,かかれ,学べ,思い,大いに,会う,守れ,励め,静か,思わ,度,妨げ,頼れ,移り,この,少し,悔い,北,近き,一,迷う,買い,無理,退け,話せ,夜,縁,手,離れる,長く,一人,品,少なし,無事,中,進ま,諦める,売り,れる,遅れる,願え,長引く,売る,知らせ,師,西,本,勝ち,味方,箱,下,紹介,信じよ,軽し,商い,小,さき,進めよ,恵まれる,足ら,忘れる,出す,隣人,生まれる,頼め,叶い,話し合え,案ずる,任せ,荷物,途中,収まる,重し,受かる,名,証拠,天気,嘘,礼,歩け,避けよ,届く,謝れ,眠れ,間,会え,遊び,時期,幸せ,続けよ,任せよ,冷やす,実ら,実り,上げる,届ける,試験,まとまら,休めよ,認め,結ば,苦手,尽くせ,借りよ,安産,互い,譲れ,反対,蓄えよ,時間,決め,半年,安き,何,伝えよ,引け,静めよ,持て,思い合う,仲,海,低き,山,見送れ,やめよ,届か,頼る,身,隣,軽く,別れる,診せよ,復習,書け,基礎,他人,忘れよ,求めよ,笑え,恨む,すぎ,得意,落ちる,失敗,力".split`,`;I="願望,待人,失物,旅行,商売,学問,相場,争事,恋愛,転居,出産,病気,縁談".split`,`;D=20;z=0
+R=n=>s=>Array.from({length:n*D},_=>(c=W.charCodeAt(z>>1),c-=c>91?36:35,((z++&1?c%9:c/9|0)-4)*s))
+A=(a,b)=>a.map((v,i)=>v+b[i])
+X=(a,b,i=0,n=D)=>{let s=0;for(;n--;)s+=a[i+n]*b[n];return s}
+M=(m,x)=>Array.from({length:m.length/D},(_,i)=>X(m,x,i*D))
+Z=x=>x.map(v=>(v-X(x,x.map(_=>1))/D)/Math.sqrt(X(y=x.map(v=>v-X(x,x.map(_=>1))/D),y)/D+1e-5))
+S=x=>(m=Math.max(...x),x=x.map(v=>Math.exp(v-m)),m=x.reduce((a,b)=>a+b),x.map(v=>v/m))
+r=(m,i)=>m.slice(i*D,i*D+D)
+E=R(O.length)(0.4178);J=R(13)(0.3983);K=R(3)(0.2544);P=R(12)(0.2391);Q=R(3*D)(0.1858);U=R(D)(0.2161);F=R(2*D)(0.276);f=R(2)(0.242);G=R(2*D)(0.2125);B=R(O.length/D+1)(0.4972)
+next=(a,b,w)=>{let x=[A(r(J,a),r(K,b)),...w.map(i=>r(E,i))].map((v,i)=>A(v,r(P,i))),q=x.map(v=>M(Q,Z(v))),o=[],e=q.at(-1),h=D/4,k=0
+for(;k<D;k+=h){let p=S(q.map(v=>X(v.slice(D+k),e.slice(k),0,h)/h**.5)),j=k;for(;j<k+h;j++)o[j]=q.reduce((s,v,t)=>s+p[t]*v[2*D+j],0)}
+x=A(x.at(-1),M(U,o));e=A(M(F,Z(x)),f).map(v=>v>0?v:0)
+x=Z(A(x,x.map((_,i)=>X(G,e,i*2*D,2*D))))
+return M(E,x).map((v,i)=>v*1.127+B[i])}
+write=(a,b)=>{let w=[],i=1,p,u;for(;i&&w.length<11;i&&w.push(i)){p=S(next(a,b,w).map(v=>v/.7));u=Math.max(...p)/6;p=p.map(v=>v>u?v:0);u=Math.random()*p.reduce((a,b)=>a+b);for(i=0;(u-=p[i])>0;)i++}return w.map(i=>O[i]).join``}
+</script>
+<script>{
+const $=i=>document.getElementById(i),names=['吉','末吉','凶'],quick=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},word=t=>t?O[t]===' '?'（空白）':O[t]:'（文の終わり）';
+// 候補と確率: write が語を選ぶときと同じ計算
+const probs=(a,b,w,n)=>{let p=S(n(a,b,w).map(v=>v/.7));const m=Math.max(...p)/6;p=p.map(v=>v>m?v:0);const t=p.reduce((a,b)=>a+b);return p.map((v,i)=>[i,v/t]).filter(v=>v[1]).sort((a,b)=>b[1]-a[1])};
+// write をそのまま動かし、1語ごとの計算を記録する。pre は先に決まっている語
+const next0=next;
+function trace(item,luck,pre=[]){const st=[];next=(a,b,w)=>{const l=next0(a,b,w),k=w.length;st.push({c:probs(a,b,w,()=>l)});if(k)st[k-1].t=w[k-1];return k<pre.length?l.map((_,i)=>i===pre[k]?0:-1e9):l};
+  let s;try{s=write(item,luck)}finally{next=next0}
+  const z=st.at(-1);if(z.t==null){const r=s.slice(st.slice(0,-1).map(v=>O[v.t]).join('').length);z.t=r?z.c.find(v=>O[v[0]]===r)[0]:0}
+  return{s,st}}
+let luck=0,run=0,cur=0,play=0,doc=[];
+const rows=I.map((n,i)=>{const b=el('button'),s=el('span'),t=el('i');b.type='button';t.style.fontStyle='normal';s.append(el('b','',n),t);b.append(s);b.onclick=()=>{if(!doc[i])return;open(i);$('how').scrollIntoView({behavior:quick?'auto':'smooth',block:'nearest'})};$('rows').append(b);b.t=t;b.n=n;return b});
+function put(i,s=doc[i].s){rows[i].t.textContent=s.replaceAll(' ','　');rows[i].setAttribute('aria-label',I[i]+'、'+s+'。どう書かれたかを見る')}
+function step(k,upto){const st=doc[cur].st;$('sen').replaceChildren(...st.slice(0,upto+1).map((v,j)=>{const b=el('button',v.t&&O[v.t]!==' '?'':'e',word(v.t));b.type='button';b.setAttribute('aria-pressed',j===k);b.onclick=()=>{play++;step(j,st.length-1);put(cur)};return b}));
+  const c=st[k].c,top=c.slice(0,5);if(!top.some(v=>v[0]===st[k].t))top[4]=c.find(v=>v[0]===st[k].t);
+  $('cand').replaceChildren(...top.map(([t,p])=>{const b=el('button','c'+(t===st[k].t?' on':'')),w=el('span'),i=el('i');b.type='button';i.style.width=p*100+'%';w.append(i);w.style.display='grid';b.append(el('span','',word(t)),w,el('em','',Math.max(1,Math.round(p*100))+'%'));
+    b.onclick=()=>{if(t===st[k].t)return;doc[cur]=trace(cur,luck,[...st.slice(0,k).map(v=>v.t),t]);go(k)};return b}))}
+function go(k){const me=++play,n=doc[cur].st.length,end=()=>{put(cur);const e=doc[cur].st.map(v=>v.c.reduce((s,c)=>s-c[1]*Math.log(c[1]),0)),from=Math.min(k,n-1);let b=from;for(let j=from;j<n;j++)if(e[j]>e[b]+1e-9)b=j;step(k?k:b,n-1)};
+  if(quick)return end();(function f(j){if(me!==play)return;if(j>=n)return end();step(j,j);put(cur,doc[cur].st.slice(0,j+1).map(v=>v.t?O[v.t]:'').join(''));setTimeout(f,650,j+1)})(k)}
+function open(i){if(doc[cur])put(cur);cur=i;rows.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));$('ht').textContent='「'+I[i]+'（'+names[luck]+'）」の書き方';go(0)}
+function draw(){const me=++run;play++;luck=Math.random()*3|0;doc=I.map((_,i)=>trace(i,luck));$('luck').textContent=names[luck];rows.forEach(b=>b.t.textContent='');rows.forEach((b,i)=>{const f=()=>me===run&&i!==cur&&put(i);quick?put(i):setTimeout(f,120+i*70)});open(cur)}
+$('go').onclick=draw;draw();
+}</script></body></html>
