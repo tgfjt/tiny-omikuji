@@ -10,8 +10,8 @@ main{max-width:640px;margin:auto;padding:24px 14px 32px}
 h1{word-break:auto-phrase;font-size:22px;line-height:1.4;margin:0 6px 16px}
 #slip{background:#fff;color:#b3261a;padding:18px 10px 14px;border-radius:2px}
 #luck{text-align:center;font-size:52px;line-height:1.2;font-weight:700;letter-spacing:.12em;text-indent:.12em;border-bottom:2px solid;padding-bottom:10px;margin:0 6px 12px}
-#rows{display:flex;flex-direction:row-reverse;height:320px}
-#rows button{flex:1 1 0;border:0;border-left:1px solid #e9c3bd;background:none;color:#2a1410;font-family:inherit;font-weight:500;font-size:clamp(16px,4.7vw,21px);line-height:1;padding:4px 0;cursor:pointer;display:flex;justify-content:center;align-items:flex-start;min-height:0}
+#rows{display:flex;flex-direction:row-reverse;}
+#rows button{flex:1 1 0;border:0;border-left:1px solid #e9c3bd;background:none;color:#2a1410;font-family:inherit;font-weight:500;font-size:clamp(16px,4.7vw,21px);line-height:1;padding:4px 0;cursor:pointer;display:flex;justify-content:center;align-items:flex-start;min-height:calc((var(--n,9) + 2.7)*1.04em + 34px)}
 #rows button:last-child{border-left:0}
 #rows span{writing-mode:vertical-rl;white-space:pre;text-align:left;letter-spacing:.04em}
 #rows b{color:#b3261a;font-weight:700;margin-bottom:.7em}
@@ -92,6 +92,13 @@ const rows=I.map((n,i)=>{
   b.onclick=()=>{finish();open(i);$('how').scrollIntoView({behavior:quick?'auto':'smooth',block:'nearest'})};
   $('rows').append(b);b.t=t;return b;
 });
+// 枠の高さを、13項目でいちばん長い文に合わせる。書きかけの文があるあいだは縮めない
+let tall=0;
+function fit(){
+  const n=Math.max(...doc.map(d=>jp(text(d.w)).length));
+  tall=doc.every(d=>d.done)?n:Math.max(tall,n);
+  $('rows').style.setProperty('--n',tall);
+}
 // おみくじの列に、今ある言葉を書く。候補を見せている位置の言葉だけ色を変える
 function put(i,w=doc[i].w,at=-1){
   rows[i].t.replaceChildren(...w.map((t,j)=>el('span',j===at?'now':'',O[t].replace(' ','　'))));
@@ -124,7 +131,7 @@ function pick(t){
     if(t)d.w.push(t);
     if(d.w.length>=MAX)d.done=true;
   }
-  put(cur,d.w,k);view();
+  fit();put(cur,d.w,k);view();
   if(!t||k+1>=MAX)return;
   wait(()=>{
     k++;put(cur,d.w,k);view();
@@ -135,7 +142,7 @@ function pick(t){
 // 項目を開くと、候補が2つ以上ある最初の位置から見せる
 function open(i){
   const o=doc[cur];
-  if(o){if(!o.done){o.w=o.was;o.done=true}put(cur)}
+  if(o){if(!o.done){o.w=o.was;o.done=true;fit()}put(cur)}
   cur=i;k=0;
   while(k<doc[i].w.length&&k<MAX-1&&cands().length<2)k++;
   if(cands().length<2)k=0;
@@ -150,6 +157,7 @@ function draw(){
   finish();luck=Math.random()*3|0;k=0;
   $('luck').textContent=names[luck];
   doc=I.map((_,i)=>{const w=draw1(i,luck);return {w,was:w,done:true}});
+  fit();
   // 動きを見せるのは、候補が2〜6個に分かれる回数が多く、文が短い項目
   const score=doc.map((d,i)=>{
     let s=-Math.max(0,d.w.length-6);
