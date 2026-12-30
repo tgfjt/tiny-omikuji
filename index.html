@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja"><head><meta charset="utf-8"><title>おみくじを書く小さな言語モデル</title>
+<html lang="ja"><head><meta charset="utf-8"><title>極小LLMでおみくじを書いてみたよ</title>
 <meta name="description" content="重みも言葉も含めて7,966バイトの言語モデルが、おみくじの文を1語ずつ書く。引くたびに、願望、待人、失物など13項目の文を新しく書く。項目を押すと、その項目だけを書き直す。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
@@ -33,9 +33,9 @@ section{background:#fff;color:#2a1410}section>div{max-width:640px;margin:auto;pa
 h2{font-size:22px;margin:0 0 8px}p{margin:0 0 16px}
 section a{color:#b3261a;text-underline-offset:3px}
 </style></head><body>
-<main><h1>おみくじを書く小さな言語モデル</h1>
+<main><h1>極小LLMでおみくじを書いてみたよ</h1>
 <div id="slip"><div id="luck" role="status"></div><div id="rows"></div></div>
-<div id="bar"><button class="k" id="go">おみくじを引く</button><p>項目を押すと、その文がどう書かれたかを下に表示します。</p></div>
+<div id="bar"><button class="k" id="go">もう一度</button><p>項目を押すと、その文がどう書かれたかを下に表示します。</p></div>
 <div id="how"><h2 id="ht"></h2><p>モデルが計算した、次の言葉の確率です。別の候補を押すと、モデルがその言葉から続きを書き直します。</p>
 <div id="sen"></div><div id="cand"></div></div></main>
 <section><div><h2>どこが言語モデルなのか</h2>
