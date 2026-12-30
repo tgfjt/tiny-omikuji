@@ -186,17 +186,19 @@ function finish(){
   clearTimeout(timer);
   if(play){play=null;doc.forEach((d,i)=>put(i));wrote()}
 }
-// 引いた直後に、そのおみくじと同じ next の計算をやり直して速さを測る。時計の刻みが粗いブラウザでもぶれないよう、決めた時間になるまで繰り返す
+// そのおみくじと同じ next の計算をやり直して速さを測る。休んでいたCPUの速さが上がるまでの分は捨て、その後は Prefill と Decode を短く交互に測って合計する
 function gauge(b,ws){
-  const pre=ws.map((_,a)=>[a,b,[]]),dec=ws.flatMap((w,a)=>w.map((_,j)=>[a,b,w.slice(0,j+1)])).filter(c=>c[2].length<MAX);
-  const rate=(calls,ms)=>{
-    // 途中で時間になっても文の前半に偏らないように混ぜる
-    calls=calls.map(c=>[Math.random(),c]).sort((x,y)=>x[0]-y[0]).map(c=>c[1]);
-    let n=0,t=0;const s=performance.now();
-    while(t<ms&&n<1e5){next(...calls[n++%calls.length]);t=performance.now()-s}
-    return Math.round(n/t*1000).toLocaleString('en-US')+' tok/s';
+  const mix=c=>c.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]),now=()=>performance.now();
+  const kinds=[ws.map((_,a)=>[a,b,[]]),ws.flatMap((w,a)=>w.map((_,j)=>[a,b,w.slice(0,j+1)])).filter(c=>c[2].length<MAX)].map(c=>({c:mix(c),n:0,t:0}));
+  const turn=k=>{
+    const s=now();let t=0;
+    while(t<10&&k.n<1e5){next(...k.c[k.n++%k.c.length]);t=now()-s}
+    k.t+=t;
   };
-  $('speed').textContent=pre.length+dec.length+' tokens ・ Prefill '+rate(pre,25)+' ・ Decode '+rate(dec,40);
+  const run=ms=>{kinds.forEach(k=>k.n=k.t=0);const s=now();do kinds.forEach(turn);while(now()-s<ms&&kinds[0].n<1e5)};
+  run(80);run(180);
+  const [p,d]=kinds.map(k=>Math.round(k.n/k.t*1000).toLocaleString('en-US')+' tok/s');
+  $('speed').textContent=kinds[0].c.length+kinds[1].c.length+' tokens ・ Prefill '+p+' ・ Decode '+d;
 }
 let meter=0,wrote=()=>{};
 function draw(r){
