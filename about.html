@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>おみくじを書く小さな言語モデルの仕組み</title>
+<meta name="description" content="7,966バイトの言語モデルがおみくじの文を書く仕組み、学習のしかた、弱い点の説明。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fff;color:#2a1410;font:17px/1.9 "Shippori Mincho","Noto Serif JP","Hiragino Mincho ProN",serif;overflow-wrap:anywhere}
+header{background:#c8321f;color:#fff}header>div,main{max-width:680px;margin:auto;padding:24px 20px}
+header a{color:#fff}h1{font-size:28px;line-height:1.4;margin:10px 0 8px;text-wrap:balance;word-break:auto-phrase}header p{margin:0}
+main{padding-bottom:56px}h2{font-size:22px;line-height:1.5;margin:40px 0 10px;word-break:auto-phrase}main>h2:first-child{margin-top:16px}
+p,ul,ol{margin:0 0 16px}ul,ol{padding-left:1.4em}li{margin-bottom:6px}
+a{color:#b3261a;text-underline-offset:3px}a:focus-visible,pre:focus-visible{outline:3px solid #2a1410;outline-offset:2px}header a:focus-visible{outline-color:#ffd76a}
+.bars{margin:0 0 20px;border-left:3px solid #e9c3bd;padding-left:14px}
+.bars div{display:grid;grid-template-columns:6em 1fr 3em;gap:10px;align-items:center;line-height:2}
+.bars i{height:14px;display:block}.bars b{display:block;height:14px;background:#d9b9b2}.bars em{font-style:normal;text-align:right}
+.bars .on{color:#b3261a;font-weight:700}.bars .on b{background:#b3261a}
+pre{overflow:auto;max-height:440px;background:#f6e9e5;padding:16px;font:13px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+code{font:.88em ui-monospace,Menlo,monospace}
+</style></head><body>
+<header><div><a href="./">おみくじを引く</a><h1>おみくじを書く小さな言語モデルの仕組み</h1>
+<p>重み、言葉、コードの全部で7,966バイトです。</p></div></header>
+<main>
+<h2>次の言葉の確率を計算するから、言語モデルです</h2>
+<p>言語モデルは、ここまでに書いた言葉から、次に来る言葉の確率を計算するプログラムです。このモデルも、文を丸ごと選んではいません。1語選ぶたびに計算し直し、「文の終わり」を選ぶまで続けます。</p>
+<p>縁談（吉）の「この人よし　決めよ」は、次の順で書かれます。</p>
+<p>まだ何も書いていないとき、最初の言葉の確率は次のとおりです。ここで「この」を選んだとします。</p>
+<div class="bars"><div class=on><span>この</span><i><b style="width:53%"></b></i><em>53%</em></div><div><span>まとまる</span><i><b style="width:20%"></b></i><em>20%</em></div><div><span>思わ</span><i><b style="width:15%"></b></i><em>15%</em></div><div><span>よき</span><i><b style="width:11%"></b></i><em>11%</em></div></div>
+<p>「この」の後は「人」、「人」の後は「よし」、その後は空白が、どれも100%です。空白の後で、また候補が分かれます。</p>
+<div class="bars"><div><span>喜び</span><i><b style="width:39%"></b></i><em>39%</em></div><div><span>まとまる</span><i><b style="width:38%"></b></i><em>38%</em></div><div class=on><span>決めよ</span><i><b style="width:14%"></b></i><em>14%</em></div><div><span>福</span><i><b style="width:9%"></b></i><em>9%</em></div></div>
+<p>14%の「決めよ」を選ぶと、次は「文の終わり」が100%になり、文が完成します。「喜び」を選んでいれば、「この人よし　喜びあり」のような別の文になっていました。</p>
+<p>確率は、いちばん高い候補の6分の1に届かない言葉を除いてから計算しています。100%は、除いた後に候補が1つだけ残ったという意味です。</p>
+
+<h2>同じ言葉の後でも、項目と運勢で続きが変わります</h2>
+<p>「春に」の後に来る言葉は、次のように変わります。</p>
+<ul><li>相場（吉）：買え 100%</li><li>転居（吉）：移れ 100%</li><li>学問（吉）：実る 100%</li><li>出産（吉）：生まれる 71%、安し 29%</li></ul>
+<p>「春に」だけを見る単純な表では、この違いを出せません。モデルは、項目、運勢、それまでの言葉をまとめて計算に使います。</p>
+
+<h2>大きな言語モデルと同じ種類の計算を、小さくしています</h2>
+<p>計算の形はTransformerです。ChatGPTやClaudeのような大きな言語モデルにも使われている形で、前に書いた言葉のうち、どれをどのくらい参考にするかも計算します。</p>
+<p>違うのは大きさと、できることです。このモデルの重みは9,470個、使える言葉は269語、計算の層は1つです。質問には答えられず、13項目と3つの運勢の短い文だけを書きます。</p>
+<p>重みは、学習で決まった数です。このモデルでは9通りの値に丸め、2個を1文字に詰めました。7,966バイトの内訳は次のとおりです。</p>
+<ul><li>重み：4,735バイト</li><li>言葉の一覧：1,841バイト</li><li>項目名と計算のコード：1,390バイト</li></ul>
+
+<h2>学習に使った文は、Claudeとモデルが書きました</h2>
+<p>このモデルは、AIのClaudeが作りました。学習は次の順です。</p>
+<ol><li>Claudeが、実際のおみくじの言い回しをWebで調べ、約1,900の文を書きました。</li>
+<li>その文で、大きめのモデルを4つ学習させました。重みは1つあたり63,220個か96,116個です。</li>
+<li>大きめのモデルが書いた文などを、Claudeが約1,900個読みました。意味の通る文は学習に足し、おかしな文は書かないように教えました。</li>
+<li>この4つが計算した確率をまねるように、公開している小さなモデルを学習させました。</li></ol>
+<p>実際のおみくじの文は言い回しの参考にしただけで、文のデータとしては学習に入れていません。「来る」や「叶う」のような決まり文句は、重なっています。</p>
+
+<h2>意味が通る範囲で、小さくしました</h2>
+<p>大きさの違うモデルに1,000個ずつ書かせ、おかしな文をClaudeが数えました。判断はClaudeの読み方によるので、数はおよそです。</p>
+<ul><li>8,561バイト：約20個</li><li>7,966バイト：約25個</li><li>7,551バイト：約30個</li><li>7,023バイト：約45個</li><li>6,652バイト：約75個</li></ul>
+<p>7,966バイトまでは、おかしな文があまり増えません。そこで、この大きさを選びました。世界最小かどうかは確かめていません。</p>
+
+<h2>弱い点は、書ける文の幅が狭いことです</h2>
+<ul><li>4,000個書かせても、違う文は423種類でした。</li>
+<li>その423文をただの一覧にしてgzipで圧縮すると、2,261バイトです。圧縮したモデルの5,777バイトより小さく、同じ文を出すだけなら一覧のほうが向いています。</li>
+<li>4,000個のうち約57%は、このモデルに学習で見せていない文でした。ただし、まねた相手の大きめのモデルは、その多くを見ています。</li>
+<li>「古き箱を待て」のような、おかしな文も書きます。</li></ul>
+<p>一覧との違いは、途中から続きを計算できることです。<a href="./">おみくじの画面</a>で別の候補を選ぶと、モデルがその言葉から続きを計算します。選び方によっては、423種類に無い文も出ます。</p>
+<p>書かれた文に、占いとしての根拠はありません。出産や病気の文を、医療の判断に使わないでください。</p>
+
+<h2>きっかけは、396バイトのカレー判定器です</h2>
+<p>重みをコードに埋め込んだ、mattnさんの<a href="https://github.com/mattn/tiny-curry">tiny-curry</a>を見て、最小の言語モデルを作ってみたくなりました。tiny-curryの元は、Divam Guptaさんのホットドッグ判定器です。1文字に重みを2個詰める方法は、tiny-curryと同じです。</p>
+
+<h2>モデルの全部</h2>
+<p>次の<code>omikuji.js</code>が、モデルの全部です。<code>next</code>が次の言葉の点数を計算し、<code>write</code>が言葉を選んで文にします。</p>
+<pre tabindex="0">W=&quot;/^hI^^VT6U@k]S^[CA/TCh;ACR8BCjJ[D^*0K9:CCAq]M.A8f`$OWKJTSBe36jTKA/:o7_Lb0h:_&amp;2QT8^hqKNRPe7IjUhQ%)DSBT;H7_j9ATK:/LhVHD]MI5JBi3SBTSSSA2[IJq9CfBDLZ^L[eDKC^DKfIJG`J1SVI$&lt;UeUWU2]7K?JhT^[K0S]KMMB35k0K?7;pKe`J5B^BBfUDJ91VVHhC[AJ_@gL&amp;.^L`:SLWTT&amp;/`C[R:E8RCLE:SKA7Agf&lt;LJ^2S9U.__HfBK`HS7WRhAADX:U7URL2J_.M[8^AqR9Bb`:6g7]A`:8IKU^L_I?SV`CA4KL@]SlUERLA9KVB.@R__DCK(SVTUJQHLhL9R8hV9AUAS:;M@J_9DEaS-KBCJSTB1TWL2R2^T@7L[KB.aLnRSU`7^9_PM9T)T2_`L;CD^M3L^RIeBSK@R1iT:BMBBRaCG0BI&lt;DT;J2Ip1Bde&lt;0Kb?B9BCHS:8gHShBBMSS@1VSSLM]_8FAI/SL7g^&#x27;MA6C_TKU:&lt;LLUAfg1C?%JK]]S@Ni0;C;Is1C]?U]I0]T]9L[J[sM8)f9K&#x27;TBZ:fIAS:LC;7N%U;_KJA;_]M.[7]ULMRJTVJ1DL^CR&#x27;S`7LJ[.CTh_:qB^&#x27;VC?M5S[&lt;VDCAB@^_LMMBTK]S@MIMV@bL6RAKCU]1L;DRS7ThKVM97BTUKTTQKIiL.]RABUKGW_?SVJMK8DEL.=IKLJ`SJ/9KSRMBNJN_.JQ1^K@N/ST0eU_^[GDDAK9M`YSBABVaL8MIUINO?V_K/B`KHACKDJg9KC6DKU&lt;_Y^`Ug&lt;C;U.B?V79ABi_BUM_;TI8S[MTZTGADHjTKC_^JKBBRn;C6M:@BSfK:WLRJ?2T;KKKfR8^_QAJ[M0g0ENQI^]B8AMR2CVLD09N98AJgCLTIEKIO$JJ9E_LICJ0TTBN8VS^C?^?K9;JKKR@RTlV8[D1VL/]QIJTK[DSN9V%g9I87I_MIVKA@@E^iC:U8^69aS1_AGCU2q/BD:`]JW/&lt;DJ@CKJe9/SD_JCDMI=DJNGJKKU?`SU&lt;.^7ADf@J9L&amp;:q7BM2JAL^MMM0R^BT2TI@_N9^/MgJ7CfI;@MKCU0_?TBL;9TL&lt;SCUf]@dEL9I&lt;M9E2TA7a:&lt;]S`OAgK(:Sn/LFJS@W-WU&gt;S;@F^9AB]U;`7V8[.La^WIX`SJK0C(KAaJRLJT:TUh0g?2L&lt;g./C^:RXB_]B]_CT6:qA/AUV91YI7f:^KKVJ@IU8USUL7STKh7BCM;RLfIA^KKMU;g(DRDMSJ6hU@LWQD@VLICRaJB2@ST8JK.M_KV3SSa?TJZIMgA&lt;g?T^KJLL8]f7D_A&lt;8T[B9CaS@LL_SAJUC8LLQCI^_&#x27;`81g%[KH0S&lt;Q_IgVSVD@C[8.VMHB;L8;UJ]iU/KUD^]J7TH2ICKTLLES&lt;R;].USJfW2@TK]_BgHNBAC9[J]h7M`R7:STLU@_T^CRRQUA/B?LAT@LbSJKB[:;TTE:C[;LI@ChB@DTC`K7MR@9^C%ACT_SB_A]=ICS_@BJSg:RBAKK3KTRCCkV(SH9KgR7IJBAMVLDC@VAhJDU?^2_8-^:LSB9DW^;?^9SA&amp;NA;SK[U(VL@JB@NEJZU@LJC7&#x27;]]h^^LfCS:[:C0BGCAU@Ka^KUJ`T]+IRYNTULU]S^?`8CIVRS:QKMfA:KDC/_K];_CK7/^^_SIU;L8SM/DHoK1]/gF8ThBD08UUTLL^IMAfA[LCCg8IS^:N1_LSH[a[(T:JLUIUKU9Jj;:e.UASB7W&lt;BIIUJLDJW.h&gt;RTIVNRL]A&amp;:CBLBU9UUC1T)KJ7_1_RIMKB@9TTUU[CX8g.J8po8SDNJITSR9^DABF?6J]BN7KJMB1R]iMBnVK&gt;9nVM.]]UK-BdER?T97:VSCU]SMD&lt;;S9R^9DWJVB8U6S@TJLSJN:[VTQ^UCB?CU7&lt;L`Kg;VJRC::`J_K&amp;L?^SgC7]:KgL&lt;_@:AJMVDUMAZfV`8S9_ZML9:LCD0`L[:88]`I9BZUN]1]MPCATLC]_R(^;TLUSK8?Di_SU]8^S?)J:SS:oMBeKAL@DKVCBND71LLN9TB1hBQ`LCJJL9^IT]cMB^UKAAB^6;aB9E;61SBOBLASBJXEAHKTCCCRN]YCSR6[MCVTV_A[A6BVU_UKIV]SLL9@S38R?Ui@M^R^AhAV:9BR@8W_&gt;_NL2Q::BADRL@0f[`B8CMML1A_iIASKi?Bie8;V@_UB@`IH0K:?LAMUhUAfV1;L9]T^R]HOMK:]K:9JQoU89B^JK^]_ESD&#x27;S1KMK]T8BKLW.Jf&lt;K.7poT0BI:V@BdUBD:MJBKBTh0CJSJ9LjK@C8_8UBAMI7Eg]K6&lt;KC@THo^AMTRISM@:SJf::`STT@f5SaK:AB`V^PBKMT^:S9_A0@CTgT^DUVcTBT^LW/KR&lt;L[NR]ABRTD_7:gLHB]hNS@;gS87_COIH2A:_9L^JTU:ARD8LMH;SX8IJ8298KSTAUT?`T]AHJBJq&amp;2B8L]TKUT?^M0_BSfAAT_C0KR]i8IMSU.MK:][VSV_fM8CdC7T[0RLJUJDSDLAK@K^UAg@KSLF?KBV:C[M9iT:^RTBMM`:%/LJ9VLJf88MSLN@AA_V@BjAM%KAQV:DTVKBJ:R@V`@BhJ^S8`@D]@AKB7C^IUiBRI_AUDRKLL;2Uf]M?Ce;7J9I:VK2SE_VUSgS@:KUE7C8KUC2hK_/ZD]NA1BAWCKKfCJO@W8AL9^R9VpJ8f:[LDV8R@UK:[&gt;VT&gt;^LUM0LTKT^A^U&gt;h^A@AS;MITLMSL2BSW9A^S87KgVLA^LASKh:^CA;LLL_ELK@98MS:BVn0SUJH9gQCr9p@2&gt;8[RDUBk]&lt;`KDHLLB@TB0eBI:CO^CJVLH7&lt;pSBA3f?S^hA&gt;TQRLRARN^JUB9ACCUS;I0f^TA9;KIW8A^JAUMKBVICTHAUK6IU[DLSBTL7I`d=MRA^T6I`nFV^A_B68Dm=&lt;oJMK]HAmDL8&lt;t+QHt^EQTADi7H;[EKK^KSBACSBDV^LLBL0T^=V:JBUBZ:C]BIT/JVLMBRIKK1MT8CNKDT9SUJ9T9DTKTC?VSJWLE&#x27;U;]K^:LPK^IfU8KMCAM&lt;:9;LS?OCJK79K]3LM]B9U9BBn;TK7p@TCL&#x27;CS;AM9TI[VA_V[]R9C_NBLLU6_BRNR?SRM8UKLLRL0@J0JKIB_J^_?SUSgKTIKBA:LK9ULhNKDKMV:9J.BD_]M_RLJB16JT:V@LAAJTTIKVSDA9TBMSS1A8RTNL8TJTEKKCJCCUJL.DBKEDK&lt;^`K.L0CTJV8fUJ[;KASM@99`JJO]ILRT__KS7JACBC@`hBVB/gI]NX:EITJB%Z8SVR&lt;AUPJU:E/SUBQU]_GL&#x27;@;LhU;S9K&amp;;=]9SDS7BgTCCfALJhH]S?BT:KA9TC_ECL8oW@U9ALUM]XpC;:9&amp;T7KeC9@JAN`8(aSBWL8^H/VDBAoURIIRQMJIh6CNpC7C;IC^CJM89SWCU_C&amp;U_ZD_/TnBJIMT?M@[B(VKTUIKGaBhCTB?RLjB6K]KTLR@9UKOIA?PA8KM4BL`1:ESDaB7^=&#x27;hVC19AVX@S]Q2L_QMR91Z:_BTUp?S9rV&amp;WMC7BGR0FDgK9^J0&#x27;JUZT]B2:=]/7;J`T8=CKF]7URS_U_`SMTHHKS9;T_CB:_87HVD@9ZL;@K:S9JVAT7h88NUUBD_8BRLYCRe?9TEg8nB]CL0@`RkB@gRK8^U0TL9V9Ih:EJ:KeZDgKJ8:AL9CKC9S/DJJJ/BKehIheVZCJK91S^I8L_]`DMeLCBDHU9fSJLR.^BLVJN&lt;W_VJ:iKKJ99VQWBCSESpDJR[JITYK]]gT:(]0ZbKUG^@U0^]LUJCLC?&lt;pKDfZTLB9VqSK?7aK_M2_6JJ&lt;D9K[TC@BeUCTJ7EAJUKLKDMLI]RKgU^.C8A_AD7J_0CKKBL/g^TUS]]^D8TJMAI^I;JKCNCKBD]MNKTISCTVTo;AT8.:VB@LSBA[]MKMT;RS]CMT@WMDR8CfK]KR:B[Br@JLKOS7fgTBIQAgeS`JLB?CUSB_JT0L6]AGKB`J/_iT7IM1_LLKRe97U.[XS:JILT^@JfLK1hASM[PU@@]_1BCLSj@;_9A`VKATK0BRMMD[H9CJB:DUSCPKRDeR8@UUKU8[I0DL1hRDIDIY/Sb]^2^PJH;-ITUjUBICSfMSA0LAKALLhK@_IER8DU_]@KfdIL@TV];@BSCTOCKIUL]Pg0@J@I&gt;8.898AKR6G6887CLUKL&#x27;9BTBKgKA1SB87[AAQ8LPLKJJLLhV^UN.AC]1WIh:99IK^AMeKQ0`L^D]TJBJI:;THK`AKQKi:&gt;BHKTKTQQDUhMCC?UAX&#x27;DKrJ`VBCUC^@HTRL;h/]BLN?/]SLK@gW6a^1LDLW]Z:9U@]`AKBJ@8ABA]J_IBKB;AbULU&lt;eVKA?S23EC^b7ICKBK0CC:0jWVUKShDRbJSRLC^KVLAI/C.DU:WGHWT`L]VH8VPAJKJK9i)/^AL.NVZK@RJ1QL`ICM]9:h/BI:T@99K.]^;`D^KJTUAT8ZAL7;ALUgBU]BRG;K:Tf:eBJTM&#x27;M6A:[UaUAB^J_IL/_U8X@9dZK)AMAR:LC^AVTfLBLDHGSQJ&lt;SMLCT9KR_/@T&lt;X/K;CU^L@KBA`TCMUCT`@KT@:@TUSKUrWUCm`JiASM]RV[9KKN_MATB[iMNIVKS9CSJKJSJ8MC^TBKBJ9KIK8[U1J/BKB?;AABC7MKJ9@0T7A@I/A89@@KJI:9@97BIC?A9J%A8@@8HA@.9@6&amp;J@@7?B7I78/AAA8&quot;;O=&quot;0, ,に,を,あり,ず,ば,の,な,て,人,よし,は,待て,叶う,来る,せよ,利,早く,ど,よき,悪し,で,と,よく,時,損,出る,治る,来,なし,今,も,されど,春,なり,友,休め,思う,が,出,勝つ,医師,まとまる,家族,なる,家,行け,控えよ,障り,買え,売れ,安し,後,所,便り,する,喜び,旅,多し,心,話,難し,用心,朝,努力,新しき,上がる,遠方,聞け,見よ,すれ,急が,あれ,叶わ,見,相手,選べ,古き,方,争う,秋,買う,大切,急ぐ,日,争い,進む,決めよ,体,南,注意,遅けれ,感謝,実る,破れる,助け,近く,道,失う,客,移れ,連れ,行く,相談,慎め,旅先,心配,栄える,負ける,急げ,油断,物,ぬ,願い,病,へ,喜ぶ,進め,た,こと,改めよ,良縁,探せ,諦めよ,福,かかれ,学べ,思い,大いに,会う,守れ,励め,静か,思わ,度,妨げ,頼れ,移り,この,少し,悔い,北,近き,一,迷う,買い,無理,退け,話せ,夜,縁,手,離れる,長く,一人,品,少なし,無事,中,進ま,諦める,売り,れる,遅れる,願え,長引く,売る,知らせ,師,西,本,勝ち,味方,箱,下,紹介,信じよ,軽し,商い,小,さき,進めよ,恵まれる,足ら,忘れる,出す,隣人,生まれる,頼め,叶い,話し合え,案ずる,任せ,荷物,途中,収まる,重し,受かる,名,証拠,天気,嘘,礼,歩け,避けよ,届く,謝れ,眠れ,間,会え,遊び,時期,幸せ,続けよ,任せよ,冷やす,実ら,実り,上げる,届ける,試験,まとまら,休めよ,認め,結ば,苦手,尽くせ,借りよ,安産,互い,譲れ,反対,蓄えよ,時間,決め,半年,安き,何,伝えよ,引け,静めよ,持て,思い合う,仲,海,低き,山,見送れ,やめよ,届か,頼る,身,隣,軽く,別れる,診せよ,復習,書け,基礎,他人,忘れよ,求めよ,笑え,恨む,すぎ,得意,落ちる,失敗,力&quot;.split`,`;I=&quot;願望,待人,失物,旅行,商売,学問,相場,争事,恋愛,転居,出産,病気,縁談&quot;.split`,`;D=20;z=0
+R=n=&gt;s=&gt;Array.from({length:n*D},_=&gt;(c=W.charCodeAt(z&gt;&gt;1),c-=c&gt;91?36:35,((z++&amp;1?c%9:c/9|0)-4)*s))
+A=(a,b)=&gt;a.map((v,i)=&gt;v+b[i])
+X=(a,b,i=0,n=D)=&gt;{let s=0;for(;n--;)s+=a[i+n]*b[n];return s}
+M=(m,x)=&gt;Array.from({length:m.length/D},(_,i)=&gt;X(m,x,i*D))
+Z=x=&gt;x.map(v=&gt;(v-X(x,x.map(_=&gt;1))/D)/Math.sqrt(X(y=x.map(v=&gt;v-X(x,x.map(_=&gt;1))/D),y)/D+1e-5))
+S=x=&gt;(m=Math.max(...x),x=x.map(v=&gt;Math.exp(v-m)),m=x.reduce((a,b)=&gt;a+b),x.map(v=&gt;v/m))
+r=(m,i)=&gt;m.slice(i*D,i*D+D)
+E=R(O.length)(0.4178);J=R(13)(0.3983);K=R(3)(0.2544);P=R(12)(0.2391);Q=R(3*D)(0.1858);U=R(D)(0.2161);F=R(2*D)(0.276);f=R(2)(0.242);G=R(2*D)(0.2125);B=R(O.length/D+1)(0.4972)
+next=(a,b,w)=&gt;{let x=[A(r(J,a),r(K,b)),...w.map(i=&gt;r(E,i))].map((v,i)=&gt;A(v,r(P,i))),q=x.map(v=&gt;M(Q,Z(v))),o=[],e=q.at(-1),h=D/4,k=0
+for(;k&lt;D;k+=h){let p=S(q.map(v=&gt;X(v.slice(D+k),e.slice(k),0,h)/h**.5)),j=k;for(;j&lt;k+h;j++)o[j]=q.reduce((s,v,t)=&gt;s+p[t]*v[2*D+j],0)}
+x=A(x.at(-1),M(U,o));e=A(M(F,Z(x)),f).map(v=&gt;v&gt;0?v:0)
+x=Z(A(x,x.map((_,i)=&gt;X(G,e,i*2*D,2*D))))
+return M(E,x).map((v,i)=&gt;v*1.127+B[i])}
+write=(a,b)=&gt;{let w=[],i=1,p,u;for(;i&amp;&amp;w.length&lt;11;i&amp;&amp;w.push(i)){p=S(next(a,b,w).map(v=&gt;v/.7));u=Math.max(...p)/6;p=p.map(v=&gt;v&gt;u?v:0);u=Math.random()*p.reduce((a,b)=&gt;a+b);for(i=0;(u-=p[i])&gt;0;)i++}return w.map(i=&gt;O[i]).join``}
+</pre>
+</main></body></html>
