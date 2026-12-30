@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8"><title>極小LLMでおみくじを書いてみたよ</title>
-<meta name="description" content="7,966バイトの極小LLMが、おみくじの文を1語ずつ書きます。同じ運勢で、ほかに出る可能性があった文も見られます。">
+<meta name="description" content="7,966バイトの極小LLMでおみくじを書いてみたよ。次の言葉の候補と確率も見られるよ。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -21,23 +21,24 @@ h1{word-break:auto-phrase;font-size:22px;line-height:1.4;margin:0 6px 16px}
 .k{min-height:52px;padding:0 28px;font:inherit;font-size:18px;font-weight:700;border:0;border-radius:4px;background:#2a1410;color:#fff;cursor:pointer}
 :focus-visible{outline:3px solid #2a1410;outline-offset:-3px}.k:focus-visible{outline-color:#ffd76a;outline-offset:2px}
 section{background:#fff;color:#2a1410}section>div{max-width:640px;margin:auto;padding:32px 20px 48px}
-#how{background:#fff;color:#2a1410;border-radius:2px;margin-top:22px;padding:18px 14px 16px;scroll-margin:12px;min-height:400px}
-#how h2{word-break:auto-phrase;font-size:19px;line-height:1.6;margin:0 2px 14px}#how h2 b{display:block;color:#b3261a}
-.c{display:grid;grid-template-columns:1fr auto 3.4em;gap:10px;align-items:center;width:100%;min-height:50px;margin-bottom:8px;padding:6px 12px;font:inherit;font-size:18px;line-height:1.4;text-align:left;border:1.5px solid #c98d84;border-radius:4px;background:#fff;color:inherit;cursor:pointer}
-.c:hover{background:#fbeeeb}.c[aria-pressed=true]{background:#b3261a;border-color:#b3261a;color:#fff;font-weight:700}
-.c i{font-style:normal;color:#80645e;font-weight:500}.c[aria-pressed=true] i{color:#fff;font-weight:700}
-.c small{font-size:13px;font-weight:500}.c em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+#rows i{font-style:normal}#rows .now{color:#b3261a;font-weight:700}
+#how{background:#fff;color:#2a1410;border-radius:2px;margin-top:14px;padding:14px 14px 8px;scroll-margin:12px;min-height:292px}
+#how h2{font-size:20px;line-height:1.7;margin:0 2px 10px}#how h2 b{display:block;font-size:16px;line-height:1.5;color:#b3261a}
+.w{font:inherit;color:inherit;border:0;border-bottom:2px solid #c98d84;background:none;padding:2px 1px 0;margin:0 1px;cursor:pointer}.w:hover{background:#fbeeeb}
+.c{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:44px;margin-bottom:6px;padding:4px 12px;font:inherit;font-size:19px;line-height:1.4;text-align:left;border:1.5px solid #c98d84;border-radius:4px;background:linear-gradient(#f6d5cf,#f6d5cf) 0/var(--p) 100% no-repeat #fff;color:inherit;cursor:pointer}
+.c:hover{border-color:#b3261a}.c[aria-pressed=true]{background:linear-gradient(#94190f,#94190f) 0/var(--p) 100% no-repeat #c23a2d;border-color:#94190f;color:#fff;font-weight:700}
+.c em{font-style:normal;font-variant-numeric:tabular-nums}
 #rows button{position:relative}#rows button::after{content:"";position:absolute;bottom:7px;width:9px;height:9px;border:1.5px solid #b3261a;border-radius:50%}#rows button[aria-pressed=true]::after{background:#b3261a}
 h2{font-size:22px;margin:0 0 8px}p{margin:0 0 16px}
 section a{color:#b3261a;text-underline-offset:3px}
 </style></head><body>
 <main><h1>極小LLMでおみくじを書いてみたよ</h1>
 <div id="slip"><div id="luck" role="status"></div><div id="rows"></div></div>
-<div id="bar"><button class="k" id="go">もう一度</button></div>
-<div id="how"><h2 id="ht"></h2><div id="cand"></div></div></main>
+<div id="how"><h2 id="ht"></h2><div id="cand"></div></div>
+<div id="bar"><button class="k" id="go">もう一度</button></div></main>
 <section><div><h2>言語モデルが何をしているのか</h2>
-<p>このモデルは、項目や運勢、それまでに書いた言葉から、次の言葉の確率を計算します。その確率に従って言葉を1つ選びます。文が終わるまで繰り返します。</p>
-<p>モデルの重みやコードの全部あわせて7,966バイトです。<br><a href="about.html">仕組みのページ</a>に詳しく記載しています。</p></div></section>
+<p>このモデルは、項目や運勢、それまでに書いた言葉から、次の言葉の確率を計算するよ。その確率に従って言葉を1つ選んで、文が終わるまで繰り返すよ。</p>
+<p>モデルの重みやコードの全部あわせて7,966バイト。<br><a href="about.html">仕組みのページ</a>に詳しく書いてあるよ。</p></div></section>
 <script>W="/^hI^^VT6U@k]S^[CA/TCh;ACR8BCjJ[D^*0K9:CCAq]M.A8f`$OWKJTSBe36jTKA/:o7_Lb0h:_&2QT8^hqKNRPe7IjUhQ%)DSBT;H7_j9ATK:/LhVHD]MI5JBi3SBTSSSA2[IJq9CfBDLZ^L[eDKC^DKfIJG`J1SVI$<UeUWU2]7K?JhT^[K0S]KMMB35k0K?7;pKe`J5B^BBfUDJ91VVHhC[AJ_@gL&.^L`:SLWTT&/`C[R:E8RCLE:SKA7Agf<LJ^2S9U.__HfBK`HS7WRhAADX:U7URL2J_.M[8^AqR9Bb`:6g7]A`:8IKU^L_I?SV`CA4KL@]SlUERLA9KVB.@R__DCK(SVTUJQHLhL9R8hV9AUAS:;M@J_9DEaS-KBCJSTB1TWL2R2^T@7L[KB.aLnRSU`7^9_PM9T)T2_`L;CD^M3L^RIeBSK@R1iT:BMBBRaCG0BI<DT;J2Ip1Bde<0Kb?B9BCHS:8gHShBBMSS@1VSSLM]_8FAI/SL7g^'MA6C_TKU:<LLUAfg1C?%JK]]S@Ni0;C;Is1C]?U]I0]T]9L[J[sM8)f9K'TBZ:fIAS:LC;7N%U;_KJA;_]M.[7]ULMRJTVJ1DL^CR'S`7LJ[.CTh_:qB^'VC?M5S[<VDCAB@^_LMMBTK]S@MIMV@bL6RAKCU]1L;DRS7ThKVM97BTUKTTQKIiL.]RABUKGW_?SVJMK8DEL.=IKLJ`SJ/9KSRMBNJN_.JQ1^K@N/ST0eU_^[GDDAK9M`YSBABVaL8MIUINO?V_K/B`KHACKDJg9KC6DKU<_Y^`Ug<C;U.B?V79ABi_BUM_;TI8S[MTZTGADHjTKC_^JKBBRn;C6M:@BSfK:WLRJ?2T;KKKfR8^_QAJ[M0g0ENQI^]B8AMR2CVLD09N98AJgCLTIEKIO$JJ9E_LICJ0TTBN8VS^C?^?K9;JKKR@RTlV8[D1VL/]QIJTK[DSN9V%g9I87I_MIVKA@@E^iC:U8^69aS1_AGCU2q/BD:`]JW/<DJ@CKJe9/SD_JCDMI=DJNGJKKU?`SU<.^7ADf@J9L&:q7BM2JAL^MMM0R^BT2TI@_N9^/MgJ7CfI;@MKCU0_?TBL;9TL<SCUf]@dEL9I<M9E2TA7a:<]S`OAgK(:Sn/LFJS@W-WU>S;@F^9AB]U;`7V8[.La^WIX`SJK0C(KAaJRLJT:TUh0g?2L<g./C^:RXB_]B]_CT6:qA/AUV91YI7f:^KKVJ@IU8USUL7STKh7BCM;RLfIA^KKMU;g(DRDMSJ6hU@LWQD@VLICRaJB2@ST8JK.M_KV3SSa?TJZIMgA<g?T^KJLL8]f7D_A<8T[B9CaS@LL_SAJUC8LLQCI^_'`81g%[KH0S<Q_IgVSVD@C[8.VMHB;L8;UJ]iU/KUD^]J7TH2ICKTLLES<R;].USJfW2@TK]_BgHNBAC9[J]h7M`R7:STLU@_T^CRRQUA/B?LAT@LbSJKB[:;TTE:C[;LI@ChB@DTC`K7MR@9^C%ACT_SB_A]=ICS_@BJSg:RBAKK3KTRCCkV(SH9KgR7IJBAMVLDC@VAhJDU?^2_8-^:LSB9DW^;?^9SA&NA;SK[U(VL@JB@NEJZU@LJC7']]h^^LfCS:[:C0BGCAU@Ka^KUJ`T]+IRYNTULU]S^?`8CIVRS:QKMfA:KDC/_K];_CK7/^^_SIU;L8SM/DHoK1]/gF8ThBD08UUTLL^IMAfA[LCCg8IS^:N1_LSH[a[(T:JLUIUKU9Jj;:e.UASB7W<BIIUJLDJW.h>RTIVNRL]A&:CBLBU9UUC1T)KJ7_1_RIMKB@9TTUU[CX8g.J8po8SDNJITSR9^DABF?6J]BN7KJMB1R]iMBnVK>9nVM.]]UK-BdER?T97:VSCU]SMD<;S9R^9DWJVB8U6S@TJLSJN:[VTQ^UCB?CU7<L`Kg;VJRC::`J_K&L?^SgC7]:KgL<_@:AJMVDUMAZfV`8S9_ZML9:LCD0`L[:88]`I9BZUN]1]MPCATLC]_R(^;TLUSK8?Di_SU]8^S?)J:SS:oMBeKAL@DKVCBND71LLN9TB1hBQ`LCJJL9^IT]cMB^UKAAB^6;aB9E;61SBOBLASBJXEAHKTCCCRN]YCSR6[MCVTV_A[A6BVU_UKIV]SLL9@S38R?Ui@M^R^AhAV:9BR@8W_>_NL2Q::BADRL@0f[`B8CMML1A_iIASKi?Bie8;V@_UB@`IH0K:?LAMUhUAfV1;L9]T^R]HOMK:]K:9JQoU89B^JK^]_ESD'S1KMK]T8BKLW.Jf<K.7poT0BI:V@BdUBD:MJBKBTh0CJSJ9LjK@C8_8UBAMI7Eg]K6<KC@THo^AMTRISM@:SJf::`STT@f5SaK:AB`V^PBKMT^:S9_A0@CTgT^DUVcTBT^LW/KR<L[NR]ABRTD_7:gLHB]hNS@;gS87_COIH2A:_9L^JTU:ARD8LMH;SX8IJ8298KSTAUT?`T]AHJBJq&2B8L]TKUT?^M0_BSfAAT_C0KR]i8IMSU.MK:][VSV_fM8CdC7T[0RLJUJDSDLAK@K^UAg@KSLF?KBV:C[M9iT:^RTBMM`:%/LJ9VLJf88MSLN@AA_V@BjAM%KAQV:DTVKBJ:R@V`@BhJ^S8`@D]@AKB7C^IUiBRI_AUDRKLL;2Uf]M?Ce;7J9I:VK2SE_VUSgS@:KUE7C8KUC2hK_/ZD]NA1BAWCKKfCJO@W8AL9^R9VpJ8f:[LDV8R@UK:[>VT>^LUM0LTKT^A^U>h^A@AS;MITLMSL2BSW9A^S87KgVLA^LASKh:^CA;LLL_ELK@98MS:BVn0SUJH9gQCr9p@2>8[RDUBk]<`KDHLLB@TB0eBI:CO^CJVLH7<pSBA3f?S^hA>TQRLRARN^JUB9ACCUS;I0f^TA9;KIW8A^JAUMKBVICTHAUK6IU[DLSBTL7I`d=MRA^T6I`nFV^A_B68Dm=<oJMK]HAmDL8<t+QHt^EQTADi7H;[EKK^KSBACSBDV^LLBL0T^=V:JBUBZ:C]BIT/JVLMBRIKK1MT8CNKDT9SUJ9T9DTKTC?VSJWLE'U;]K^:LPK^IfU8KMCAM<:9;LS?OCJK79K]3LM]B9U9BBn;TK7p@TCL'CS;AM9TI[VA_V[]R9C_NBLLU6_BRNR?SRM8UKLLRL0@J0JKIB_J^_?SUSgKTIKBA:LK9ULhNKDKMV:9J.BD_]M_RLJB16JT:V@LAAJTTIKVSDA9TBMSS1A8RTNL8TJTEKKCJCCUJL.DBKEDK<^`K.L0CTJV8fUJ[;KASM@99`JJO]ILRT__KS7JACBC@`hBVB/gI]NX:EITJB%Z8SVR<AUPJU:E/SUBQU]_GL'@;LhU;S9K&;=]9SDS7BgTCCfALJhH]S?BT:KA9TC_ECL8oW@U9ALUM]XpC;:9&T7KeC9@JAN`8(aSBWL8^H/VDBAoURIIRQMJIh6CNpC7C;IC^CJM89SWCU_C&U_ZD_/TnBJIMT?M@[B(VKTUIKGaBhCTB?RLjB6K]KTLR@9UKOIA?PA8KM4BL`1:ESDaB7^='hVC19AVX@S]Q2L_QMR91Z:_BTUp?S9rV&WMC7BGR0FDgK9^J0'JUZT]B2:=]/7;J`T8=CKF]7URS_U_`SMTHHKS9;T_CB:_87HVD@9ZL;@K:S9JVAT7h88NUUBD_8BRLYCRe?9TEg8nB]CL0@`RkB@gRK8^U0TL9V9Ih:EJ:KeZDgKJ8:AL9CKC9S/DJJJ/BKehIheVZCJK91S^I8L_]`DMeLCBDHU9fSJLR.^BLVJN<W_VJ:iKKJ99VQWBCSESpDJR[JITYK]]gT:(]0ZbKUG^@U0^]LUJCLC?<pKDfZTLB9VqSK?7aK_M2_6JJ<D9K[TC@BeUCTJ7EAJUKLKDMLI]RKgU^.C8A_AD7J_0CKKBL/g^TUS]]^D8TJMAI^I;JKCNCKBD]MNKTISCTVTo;AT8.:VB@LSBA[]MKMT;RS]CMT@WMDR8CfK]KR:B[Br@JLKOS7fgTBIQAgeS`JLB?CUSB_JT0L6]AGKB`J/_iT7IM1_LLKRe97U.[XS:JILT^@JfLK1hASM[PU@@]_1BCLSj@;_9A`VKATK0BRMMD[H9CJB:DUSCPKRDeR8@UUKU8[I0DL1hRDIDIY/Sb]^2^PJH;-ITUjUBICSfMSA0LAKALLhK@_IER8DU_]@KfdIL@TV];@BSCTOCKIUL]Pg0@J@I>8.898AKR6G6887CLUKL'9BTBKgKA1SB87[AAQ8LPLKJJLLhV^UN.AC]1WIh:99IK^AMeKQ0`L^D]TJBJI:;THK`AKQKi:>BHKTKTQQDUhMCC?UAX'DKrJ`VBCUC^@HTRL;h/]BLN?/]SLK@gW6a^1LDLW]Z:9U@]`AKBJ@8ABA]J_IBKB;AbULU<eVKA?S23EC^b7ICKBK0CC:0jWVUKShDRbJSRLC^KVLAI/C.DU:WGHWT`L]VH8VPAJKJK9i)/^AL.NVZK@RJ1QL`ICM]9:h/BI:T@99K.]^;`D^KJTUAT8ZAL7;ALUgBU]BRG;K:Tf:eBJTM'M6A:[UaUAB^J_IL/_U8X@9dZK)AMAR:LC^AVTfLBLDHGSQJ<SMLCT9KR_/@T<X/K;CU^L@KBA`TCMUCT`@KT@:@TUSKUrWUCm`JiASM]RV[9KKN_MATB[iMNIVKS9CSJKJSJ8MC^TBKBJ9KIK8[U1J/BKB?;AABC7MKJ9@0T7A@I/A89@@KJI:9@97BIC?A9J%A8@@8HA@.9@6&J@@7?B7I78/AAA8";O="0, ,に,を,あり,ず,ば,の,な,て,人,よし,は,待て,叶う,来る,せよ,利,早く,ど,よき,悪し,で,と,よく,時,損,出る,治る,来,なし,今,も,されど,春,なり,友,休め,思う,が,出,勝つ,医師,まとまる,家族,なる,家,行け,控えよ,障り,買え,売れ,安し,後,所,便り,する,喜び,旅,多し,心,話,難し,用心,朝,努力,新しき,上がる,遠方,聞け,見よ,すれ,急が,あれ,叶わ,見,相手,選べ,古き,方,争う,秋,買う,大切,急ぐ,日,争い,進む,決めよ,体,南,注意,遅けれ,感謝,実る,破れる,助け,近く,道,失う,客,移れ,連れ,行く,相談,慎め,旅先,心配,栄える,負ける,急げ,油断,物,ぬ,願い,病,へ,喜ぶ,進め,た,こと,改めよ,良縁,探せ,諦めよ,福,かかれ,学べ,思い,大いに,会う,守れ,励め,静か,思わ,度,妨げ,頼れ,移り,この,少し,悔い,北,近き,一,迷う,買い,無理,退け,話せ,夜,縁,手,離れる,長く,一人,品,少なし,無事,中,進ま,諦める,売り,れる,遅れる,願え,長引く,売る,知らせ,師,西,本,勝ち,味方,箱,下,紹介,信じよ,軽し,商い,小,さき,進めよ,恵まれる,足ら,忘れる,出す,隣人,生まれる,頼め,叶い,話し合え,案ずる,任せ,荷物,途中,収まる,重し,受かる,名,証拠,天気,嘘,礼,歩け,避けよ,届く,謝れ,眠れ,間,会え,遊び,時期,幸せ,続けよ,任せよ,冷やす,実ら,実り,上げる,届ける,試験,まとまら,休めよ,認め,結ば,苦手,尽くせ,借りよ,安産,互い,譲れ,反対,蓄えよ,時間,決め,半年,安き,何,伝えよ,引け,静めよ,持て,思い合う,仲,海,低き,山,見送れ,やめよ,届か,頼る,身,隣,軽く,別れる,診せよ,復習,書け,基礎,他人,忘れよ,求めよ,笑え,恨む,すぎ,得意,落ちる,失敗,力".split`,`;I="願望,待人,失物,旅行,商売,学問,相場,争事,恋愛,転居,出産,病気,縁談".split`,`;D=20;z=0
 R=n=>s=>Array.from({length:n*D},_=>(c=W.charCodeAt(z>>1),c-=c>91?36:35,((z++&1?c%9:c/9|0)-4)*s))
 A=(a,b)=>a.map((v,i)=>v+b[i])
@@ -57,7 +58,7 @@ write=(a,b)=>{let w=[],i=1,p,u;for(;i&&w.length<11;i&&w.push(i)){p=S(next(a,b,w)
 <script>{
 const $=i=>document.getElementById(i),names=['吉','末吉','凶'],quick=matchMedia('(prefers-reduced-motion:reduce)').matches,MAX=11;
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},jp=s=>s.trim().replaceAll(' ','　'),text=w=>w.map(t=>O[t]).join('');
-// write が語を選ぶときと同じ計算で、次の語とその確率を出す
+// write が言葉を選ぶときと同じ計算で、次の言葉とその確率を出す（0 は文の終わり）
 const memo=new Map();
 function probs(a,b,w){
   const key=[a,b,...w].join();
@@ -69,16 +70,7 @@ function probs(a,b,w){
   memo.set(key,r);
   return r;
 }
-// w の続きとしてありえる文を、確率つきで全部出す（lim を超えたら打ち切る）
-function ends(a,b,w,lim,p=1,out=[]){
-  if(w.length>=MAX){out.push([w,p]);return out}
-  for(const [t,q] of probs(a,b,w)){
-    if(out.length>lim)break;
-    if(t)ends(a,b,[...w,t],lim,p*q,out);else out.push([w,p*q]);
-  }
-  return out;
-}
-// write をそのまま動かし、選んだ語を記録する
+// write をそのまま動かし、選んだ言葉を記録する
 const next0=next;
 function draw1(a,b){
   let last=[],s;
@@ -86,64 +78,108 @@ function draw1(a,b){
   try{s=write(a,b)}finally{next=next0}
   const rest=s.slice(text(last).length);
   if(rest)last.push(probs(a,b,last).find(v=>O[v[0]]===rest)[0]);
-  return {s,w:last};
+  return last;
 }
-// 続きが2〜6通りに分かれる、いちばん早い場所を探す
-function fork(a,b,w){
-  let best=null;
-  for(let k=w.length;k>=0;k--){
-    const e=ends(a,b,w.slice(0,k),6);
-    if(e.length<2)continue;
-    if(e.length>6){if(!best)best={k,e:ends(a,b,w.slice(0,k),300)};break}
-    best={k,e};
-  }
-  if(!best)return {k:0,e:[[w,1]],n:1,h:0};
-  // 同じ文になるものはまとめ、全部の文に共通する頭の部分を求める
-  const by=new Map();
-  for(const [v,p] of best.e){const x=by.get(text(v));if(x)x[1]+=p;else by.set(text(v),[v,p])}
-  best.e=[...by.values()];
-  let k=0;const first=best.e[0][0];
-  while(k<first.length&&best.e.every(v=>v[0][k]===first[k]))k++;
-  best.k=k;
-  const n=best.e.length;
-  best.e.sort((x,y)=>y[1]-x[1]);
-  const me=best.e.find(v=>text(v[0])===text(w)),top=best.e.slice(0,n>6?5:6);
-  if(me&&!top.includes(me))top[top.length-1]=me;
-  return {k:best.k,e:top,n,h:-top.reduce((s,v)=>s+v[1]*Math.log(v[1]),0)};
-}
-let luck=0,run=0,cur=-1,doc=[];
+// doc[i]：w は書いた言葉、done は文が終わったか、was は最初に write が書いた言葉
+let luck=0,cur=-1,k=0,doc=[],timer=0,play=null,again=false;
+const wait=(f,t)=>{clearTimeout(timer);timer=setTimeout(f,quick?0:t)};
+const word=t=>t?(O[t]===' '?'（空白）':O[t]):'文の終わり';
+const cands=()=>probs(cur,luck,doc[cur].w.slice(0,k));
+const chosen=d=>k<d.w.length?d.w[k]:d.done?0:-1;
 const rows=I.map((n,i)=>{
   const b=el('button'),s=el('span'),t=el('i');
-  b.type='button';t.style.fontStyle='normal';s.append(el('b','',n),t);b.append(s);
-  b.onclick=()=>{if(!doc[i])return;show(i);$('how').scrollIntoView({behavior:quick?'auto':'smooth',block:'nearest'})};
+  b.type='button';s.append(el('b','',n),t);b.append(s);
+  b.onclick=()=>{finish();open(i);$('how').scrollIntoView({behavior:quick?'auto':'smooth',block:'nearest'})};
   $('rows').append(b);b.t=t;return b;
 });
-function put(i){const s=jp(text(doc[i].now));rows[i].t.textContent=s;rows[i].setAttribute('aria-label',I[i]+'、'+s)}
-function show(i){
-  cur=i;rows.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
-  const d=doc[i],f=d.f,pre=jp(text(d.w.slice(0,f.k)));
-  const count=f.n>300?'300通り以上':f.n+'通り';
-  $('ht').replaceChildren(el('b','',I[i]+'（'+names[luck]+'）'),f.n<2?'文は、1通りだけでした。':(pre?'「'+pre+'」の続きは、':'文は、')+count+'ありました。'+(f.n>6?'そのうちの'+f.e.length+'つです。':''));
-  $('cand').replaceChildren(...f.e.map(([w,p])=>{
-    const b=el('button','c');b.type='button';
-    b.setAttribute('aria-pressed',text(w)===text(d.now));
-    const full=el('span'),all=jp(text(w)),rest=jp(text(w.slice(f.k)));full.append(el('i','',all.slice(0,all.length-rest.length)),rest);
-    b.append(full,el('small','',text(w)===d.s?'今回':''),el('em','',p<.01?'1%未満':Math.round(p*100)+'%'));
-    b.onclick=()=>{d.now=w;put(i);[...$('cand').children].forEach(x=>x.setAttribute('aria-pressed',x===b))};
+// おみくじの列に、今ある言葉を書く。候補を見せている位置の言葉だけ色を変える
+function put(i,w=doc[i].w,at=-1){
+  rows[i].t.replaceChildren(...w.map((t,j)=>el('span',j===at?'now':'',O[t].replace(' ','　'))));
+  rows[i].setAttribute('aria-label',I[i]+'、'+jp(text(w)));
+}
+// k 番目の言葉の候補を見せる。sel は選んだ言葉（まだなら -1）
+function view(sel=chosen(doc[cur])){
+  const h=$('ht'),box=$('cand'),had=h.contains(document.activeElement)||box.contains(document.activeElement);
+  rows.forEach((b,j)=>b.setAttribute('aria-pressed',j===cur));
+  const line=el('span'),pre=doc[cur].w.slice(0,k).map((t,j)=>{
+    const b=el('button','w',O[t].replace(' ','　'));
+    b.type='button';b.onclick=()=>{finish();k=j;put(cur,doc[cur].w,k);view()};
+    return b;
+  });
+  if(k)line.append('「',...pre,'」の次の言葉');else line.append('最初の言葉');
+  h.replaceChildren(el('b','',I[cur]+'（'+names[luck]+'）'),line);
+  box.replaceChildren(...cands().map(([t,p])=>{
+    const b=el('button','c');
+    b.type='button';b.style.setProperty('--p',p*100+'%');b.setAttribute('aria-pressed',t===sel);
+    b.append(el('span','',word(t)),el('em','',Math.round(p*100)+'%'));
+    b.onclick=()=>{finish();pick(t)};
     return b;
   }));
+  if(had&&!play)(box.querySelector('[aria-pressed=true]')||box.firstChild).focus({preventScroll:true});
+}
+function pick(t){
+  const d=doc[cur];
+  if(t!==chosen(d)){
+    d.w=d.w.slice(0,k);d.done=!t;
+    if(t)d.w.push(t);
+    if(d.w.length>=MAX)d.done=true;
+  }
+  put(cur,d.w,k);view();
+  if(!t||k+1>=MAX)return;
+  wait(()=>{
+    k++;put(cur,d.w,k);view();
+    const c=cands();
+    if(c.length<2)wait(()=>pick(c[0][0]),450);
+  },350);
+}
+// 項目を開くと、候補が2つ以上ある最初の位置から見せる
+function open(i){
+  const o=doc[cur];
+  if(o){if(!o.done){o.w=o.was;o.done=true}put(cur)}
+  cur=i;k=0;
+  while(k<doc[i].w.length&&k<MAX-1&&cands().length<2)k++;
+  if(cands().length<2)k=0;
+  put(i,doc[i].w,k);view();
+}
+// 1語ずつ伸びる動きを止めて、文を全部出す
+function finish(){
+  clearTimeout(timer);
+  if(play){play=null;doc.forEach((d,i)=>put(i))}
 }
 function draw(){
-  const me=++run;luck=Math.random()*3|0;doc=[];cur=-1;
-  $('luck').textContent=names[luck];$('ht').textContent='';$('cand').replaceChildren();
-  rows.forEach(b=>{b.t.textContent='';b.setAttribute('aria-pressed',false)});
-  const one=i=>{
-    if(me!==run)return;
-    if(i<I.length){const d=draw1(i,luck);d.now=d.w;d.f=fork(i,luck,d.w);doc[i]=d;put(i);if(quick)one(i+1);else setTimeout(one,70,i+1);return}
-    // 最初に見せるのは、続きが3〜6通りで、いちばんばらけている項目
-    if(cur<0){const g=doc.map((d,j)=>[j,d.f.n>2&&d.f.n<7?d.f.h+(d.f.k?.4:0):0]).sort((x,y)=>y[1]-x[1]);show(g[0][0])}
+  finish();luck=Math.random()*3|0;k=0;
+  $('luck').textContent=names[luck];
+  doc=I.map((_,i)=>{const w=draw1(i,luck);return {w,was:w,done:true}});
+  // 動きを見せるのは、候補が2〜6個に分かれる回数が多く、文が短い項目
+  const score=doc.map((d,i)=>{
+    let s=-Math.max(0,d.w.length-6);
+    for(let j=0;j<=d.w.length&&j<MAX;j++){
+      const n=probs(i,luck,d.w.slice(0,j)).length;
+      s+=n>6?-3:n>1?1:-.45;
+    }
+    return s;
+  });
+  cur=score.indexOf(Math.max(...score));
+  if(quick){doc.forEach((d,i)=>put(i));open(cur);return}
+  const me=play={},d=doc[cur],speed=again?.6:1;
+  again=true;
+  const grow=n=>doc.forEach((x,i)=>put(i,x.w.slice(0,n),i===cur?n-1:-1));
+  const rest=n=>{
+    if(n<=MAX){grow(n);wait(()=>rest(n+1),90)}else{finish();open(cur)}
   };
-  one(0);
+  const step=()=>{
+    if(play!==me)return;
+    grow(k);view(-1);
+    const one=cands().length<2;
+    wait(()=>{
+      if(k<d.w.length)grow(k+1);
+      view();
+      wait(()=>{
+        if(k<d.w.length&&k+1<MAX){k++;step()}else rest(k+1);
+      },(one?300:650)*speed);
+    },(one?300:800)*speed);
+  };
+  step();
 }
 $('go').onclick=draw;draw();
 }
