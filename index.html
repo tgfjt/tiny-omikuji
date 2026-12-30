@@ -184,7 +184,7 @@ function open(i){
 // 1語ずつ伸びる動きを止めて、文を全部出す
 function finish(){
   clearTimeout(timer);
-  if(play){play=null;doc.forEach((d,i)=>put(i))}
+  if(play){play=null;doc.forEach((d,i)=>put(i));wrote()}
 }
 // 引いた直後に、そのおみくじと同じ next の計算をやり直して速さを測る。時計の刻みが粗いブラウザでもぶれないよう、決めた時間になるまで繰り返す
 function gauge(b,ws){
@@ -198,14 +198,16 @@ function gauge(b,ws){
   };
   $('speed').textContent=pre.length+dec.length+' tokens ・ Prefill '+rate(pre,25)+' ・ Decode '+rate(dec,40);
 }
-let meter=0;
+let meter=0,wrote=()=>{};
 function draw(r){
   finish();luck=r?r.b:Math.random()*3|0;k=0;$('said').textContent='';
   $('luck').textContent=names[luck];
   doc=I.map((_,i)=>{const w=r?r.ws[i]:draw1(i,luck);return {w,was:w,done:true}});
   fit();save();
   clearTimeout(meter);$('speed').textContent='';$('speed').hidden=!!r;
-  if(!r){const ws=doc.map(d=>[...d.w]),b=luck;meter=setTimeout(()=>gauge(b,ws),50)}
+  // 速さは、13項目の文が全部出てから測って出す
+  const ws=doc.map(d=>[...d.w]),b=luck;
+  wrote=r?()=>{}:()=>{meter=setTimeout(()=>gauge(b,ws),30)};
   // 動きを見せるのは、候補が2〜6個に分かれる回数が多く、文が短い項目
   const score=doc.map((d,i)=>{
     let s=-Math.max(0,d.w.length-6);
@@ -216,7 +218,7 @@ function draw(r){
     return s;
   });
   cur=score.indexOf(Math.max(...score));
-  if(quick){doc.forEach((d,i)=>put(i));open(cur);return}
+  if(quick){doc.forEach((d,i)=>put(i));open(cur);wrote();return}
   const me=play={},d=doc[cur],speed=again?.6:1;
   again=true;
   const grow=n=>doc.forEach((x,i)=>put(i,x.w.slice(0,n),i===cur?n-1:-1));
